@@ -28,7 +28,6 @@
         access_log syslog:server=unix:/dev/log,tag=nginx combined;
       '';
       virtualHosts."rababou.ch" = {
-        http2 = false; # CVE-2026-123007
         forceSSL = true;
         useACMEHost = "rababou.ch";
       };

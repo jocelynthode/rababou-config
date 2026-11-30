@@ -56,7 +56,6 @@ in
       };
 
       nginx.virtualHosts."commafeed.rababou.ch" = {
-        http2 = false; # CVE-2026-123007
         onlySSL = true;
         useACMEHost = "rababou.ch";
         locations = {

@@ -69,7 +69,6 @@
       nginx = {
         virtualHosts = {
           "matrix.rababou.ch" = {
-            http2 = false; # CVE-2026-123007
             onlySSL = true;
             useACMEHost = "rababou.ch";
             extraConfig = ''
@@ -83,7 +82,6 @@
             };
           };
           "chat.rababou.ch" = {
-            http2 = false; # CVE-2026-123007
             onlySSL = true;
             useACMEHost = "rababou.ch";
             extraConfig = ''
@@ -121,7 +119,6 @@
 
           # Allow the use of @username:rababou.ch instead of :matrix.rababou.ch
           "rababou.ch" = {
-            http2 = false; # CVE-2026-123007
             locations = {
               "/.well-known/matrix/" = {
                 proxyPass = "http://127.0.0.1:${toString (lib.head config.services.matrix-continuwuity.settings.global.port)}";
@@ -129,7 +126,6 @@
             };
           };
           "livekit.rababou.ch" = {
-            http2 = false; # CVE-2026-123007
             onlySSL = true;
             useACMEHost = "rababou.ch";
             extraConfig = ''

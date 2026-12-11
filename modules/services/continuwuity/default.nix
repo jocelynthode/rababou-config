@@ -2,8 +2,12 @@
   config,
   lib,
   pkgs-unstable,
+  sable-next-web,
   ...
 }:
+let
+  continuwuity = "http://127.0.0.1:${toString (lib.head config.services.matrix-continuwuity.settings.global.port)}";
+in
 {
   options.aspects.services.continuwuity.enable = lib.mkEnableOption "continuwuity";
 
@@ -43,7 +47,10 @@
             tcp_port = 7881;
             port_range_start = 50100;
             port_range_end = 50200;
-            use_external_ip = true;
+            # STUN resolves to an IPv6 address here, leaving RTC.NodeIP.V4 unset
+            # and aborting the TURN relay ("no matching node IP for relay").
+            # The public IPv4 is on the interface, so local discovery suffices.
+            use_external_ip = false;
             enable_loopback_candidate = false;
           };
           room = {
@@ -78,7 +85,7 @@
               error_log /var/log/nginx/continuwuity.error.log;
             '';
             locations."/" = {
-              proxyPass = "http://127.0.0.1:${toString (lib.head config.services.matrix-continuwuity.settings.global.port)}";
+              proxyPass = continuwuity;
             };
           };
           "chat.rababou.ch" = {
@@ -89,30 +96,63 @@
 
               access_log /var/log/nginx/sable.access.log;
               error_log /var/log/nginx/sable.error.log;
-
-              # Dont break site reload since it's an SPA
-              try_files $uri $uri/ /index.html;
             '';
-            root = pkgs-unstable.sable.override {
-              conf = {
+            root = sable-next-web.override {
+              config = {
                 defaultHomeserver = 0;
                 homeserverList = [
                   "rababou.ch"
                 ];
                 allowCustomHomeservers = false;
-                featuredCommunities = {
-                  openAsDefault = true;
-                  spaces = [
-                    "#community:rababou.ch"
-                  ];
-                };
-                hashRouter = {
-                  enabled = false;
-                  basename = "/";
-                };
                 settingsDefaults = {
                   hour24Clock = true;
                 };
+              };
+            };
+            locations = {
+              # Clients that stored chat.rababou.ch as their homeserver URL get
+              # index.html without CORS headers from the static server otherwise.
+              "/_matrix/" = {
+                proxyPass = continuwuity;
+              };
+              "/.well-known/matrix/" = {
+                proxyPass = continuwuity;
+              };
+              # The legacy client's Workbox worker precaches its shell, so it would keep
+              # serving the old app: replace it with a stub that drops itself and its caches.
+              "= /sw.js" = {
+                extraConfig = ''
+                  default_type application/javascript;
+                  add_header Cache-Control "no-store";
+                  return 200 "self.addEventListener('install',()=>self.skipWaiting());self.addEventListener('activate',e=>e.waitUntil((async()=>{for(const k of await caches.keys())await caches.delete(k);await self.registration.unregister()})()));";
+                '';
+              };
+              # A hashed asset from a replaced build must 404, not come back as index.html.
+              "/_app/immutable/" = {
+                extraConfig = ''
+                  try_files $uri =404;
+                  add_header Cache-Control "public, max-age=31536000, immutable";
+                '';
+              };
+              "/_app/" = {
+                extraConfig = ''
+                  try_files $uri =404;
+                  add_header Cache-Control "no-cache";
+                '';
+              };
+              # nginx's mime.types has no webmanifest entry.
+              "= /manifest.webmanifest" = {
+                extraConfig = ''
+                  default_type application/manifest+json;
+                  try_files $uri =404;
+                '';
+              };
+              "/" = {
+                extraConfig = ''
+                  # Routes are pre-rendered as files: /rooms -> rooms.html
+                  try_files $uri $uri.html $uri/index.html /index.html;
+                  add_header Cache-Control "no-cache";
+                '';
               };
             };
           };
@@ -121,7 +161,7 @@
           "rababou.ch" = {
             locations = {
               "/.well-known/matrix/" = {
-                proxyPass = "http://127.0.0.1:${toString (lib.head config.services.matrix-continuwuity.settings.global.port)}";
+                proxyPass = continuwuity;
               };
             };
           };

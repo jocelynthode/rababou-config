@@ -9,7 +9,7 @@ let
     mvnParameters = oldAttrs.mvnParameters + " -Ppostgresql";
     # To find it, replace by lib.fakeHash and run nix build .#nixosConfigurations.rababou.config.services.commafeed.package
     # mvhHash = lib.fakeHash;
-    mvnHash = "sha256-YXULIBaIEc/mAulv5XTObD29AlYt+3no2Rzs5LS17Ws=";
+    mvnHash = "sha256-HP2LA2FhYIFcv9Xvo8nUc/9/ird2QN6c4Srx/UJQC3g=";
     installPhase = ''
       runHook preInstall
       mkdir -p $out/bin $out/share

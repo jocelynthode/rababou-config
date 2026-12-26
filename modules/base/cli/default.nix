@@ -6,5 +6,6 @@
         tree_view = 1;
       };
     };
+    tmux.enable = true;
   };
 }

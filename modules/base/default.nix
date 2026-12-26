@@ -6,6 +6,7 @@
 }:
 {
   imports = [
+    ./backup
     ./cli
     ./filesystems
     ./shell

@@ -1,4 +1,5 @@
 {
+  inputs,
   pkgs,
   ...
 }:
@@ -29,6 +30,12 @@
     };
 
     nix = {
+      registry = {
+        nixpkgs.flake = inputs.nixpkgs;
+        unstable.flake = inputs.nixpkgs-unstable;
+        master.flake = inputs.nixpkgs-master;
+      };
+
       settings = {
         substituters = [
           "https://cache.nixos.org"

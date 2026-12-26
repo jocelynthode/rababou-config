@@ -10,6 +10,7 @@
     ./fail2ban
     ./murmur
     ./nginx
+    ./ocurl
     ./postgresql
   ];
 
@@ -21,6 +22,7 @@
         fail2ban.enable = lib.mkDefault true;
         murmur.enable = lib.mkDefault true;
         nginx.enable = lib.mkDefault true;
+        ocurl.enable = lib.mkDefault true;
         postgresql.enable = lib.mkDefault true;
       };
     };

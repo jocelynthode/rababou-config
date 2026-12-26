@@ -1,4 +1,9 @@
-{ config, lib, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 let
   inherit (lib) types mkOption;
 in
@@ -32,6 +37,9 @@ in
         "/var/lib/containers"
         "/var/lib/postgresql" # Dumped to /backups/postgresql by services.postgresqlBackup
         "/var/lib/systemd/coredump"
+      ]
+      ++ lib.optionals config.aspects.services.ocurl.enable [
+        "/var/lib/ocurl" # Dumped to /backups/ocurl via sqlite3 .backup
       ];
     };
 
@@ -44,6 +52,17 @@ in
       inherit (config.aspects.base.backup) paths;
       exclude = config.aspects.base.backup.excludePaths;
       extraBackupArgs = [ "--exclude-caches" ];
+      backupPrepareCommand = lib.mkIf config.aspects.services.ocurl.enable ''
+        set -e
+        if [ -f /var/lib/ocurl/ocurl.sqlite ]; then
+          rm -f /var/tmp/ocurl.sqlite.tmp
+          ${pkgs.sqlite}/bin/sqlite3 /var/lib/ocurl/ocurl.sqlite \
+            ".timeout 30000" \
+            ".backup '/var/tmp/ocurl.sqlite.tmp'"
+          mkdir -p /backups/ocurl
+          mv /var/tmp/ocurl.sqlite.tmp /backups/ocurl/ocurl.sqlite
+        fi
+      '';
       timerConfig = {
         # Restic backup should run after local backups (e.g. postgresqlBackup-commafeed.timer)
         OnCalendar = "*-*-* 12:00:00";
